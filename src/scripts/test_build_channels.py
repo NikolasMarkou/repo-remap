@@ -92,8 +92,12 @@ class Gates(unittest.TestCase):
     def test_shipped_scripts_exclude_tests_and_gates(self):
         m = re.search(r"^SCRIPT_FILES := (.*)$", MAKEFILE, re.M)
         self.assertIsNotNone(m)
-        self.assertEqual(m.group(1).split(), ["src/scripts/module_tree.py"])
-        self.assertIn('"src/scripts/module_tree.py"', PS1)
+        shipped = ["src/scripts/module_tree.py", "src/scripts/report.py"]
+        self.assertEqual(m.group(1).split(), shipped)
+        for path in shipped:
+            self.assertIn('"%s"' % path, PS1)
+            self.assertIn("diff -q %s " % path, make_target("sync-skill"))
+            self.assertIn('@("%s", ' % path, ps_function("Invoke-SyncSkill"))
         self.assertNotIn("test_", ps_function("Invoke-Build"))
 
 

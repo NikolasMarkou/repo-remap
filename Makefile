@@ -15,7 +15,7 @@ AGENT_INSTALL_DIR := $(HOME)/.claude/agents
 # Files to include in the skill package. SCRIPT_FILES is explicit on purpose:
 # check_*.py gates and test_*.py suites are dev-only and must never ship or sync.
 SKILL_FILE := src/SKILL.md
-SCRIPT_FILES := src/scripts/module_tree.py
+SCRIPT_FILES := src/scripts/module_tree.py src/scripts/report.py
 DOC_FILES := README.md LICENSE CHANGELOG.md VERSION
 # src/agents/ and src/references/ also hold this repo's own per-module README.md and AGENTS.md.
 # Those are repo docs, not skill content: agents are rr-*.md only, references exclude both docs.
@@ -155,6 +155,7 @@ lint:
 	$(PYTHON) -m py_compile src/scripts/check_readme_parity.py
 	$(PYTHON) -m py_compile src/scripts/check_test_count.py
 	$(PYTHON) -m py_compile src/scripts/module_tree.py
+	$(PYTHON) -m py_compile src/scripts/report.py
 	$(PYTHON) -m py_compile src/scripts/test_build_channels.py
 	$(PYTHON) -m py_compile src/scripts/test_check_agent_wiring.py
 	$(PYTHON) -m py_compile src/scripts/test_check_changelog_parity.py
@@ -162,6 +163,7 @@ lint:
 	$(PYTHON) -m py_compile src/scripts/test_check_readme_parity.py
 	$(PYTHON) -m py_compile src/scripts/test_check_test_count.py
 	$(PYTHON) -m py_compile src/scripts/test_module_tree.py
+	$(PYTHON) -m py_compile src/scripts/test_report.py
 	@echo "Syntax check passed!"
 
 # Run tests, then compare TEST_COUNT against the live pass count.
@@ -212,6 +214,7 @@ sync-skill:
 	@test -z "$$(ls $(SKILL_INSTALL_DIR)/scripts/test_*.py $(SKILL_INSTALL_DIR)/scripts/check_*.py 2>/dev/null)" || { echo "ERROR: sync-skill shipped dev-only scripts into the install"; exit 1; }
 	@diff -q $(SKILL_FILE) $(SKILL_INSTALL_DIR)/SKILL.md \
 	  && diff -q src/scripts/module_tree.py $(SKILL_INSTALL_DIR)/scripts/module_tree.py \
+	  && diff -q src/scripts/report.py $(SKILL_INSTALL_DIR)/scripts/report.py \
 	  && diff -q VERSION $(SKILL_INSTALL_DIR)/VERSION \
 	  || { echo "ERROR: sync diff mismatch"; exit 1; }
 	@# references/ is compared file by file over REFERENCE_FILES, never `diff -rq` over the whole
@@ -229,7 +232,7 @@ sync-skill:
 	@for n in $$(ls -A $(SKILL_INSTALL_DIR)/agents); do \
 		case " $(notdir $(AGENT_FILES)) " in *" $$n "*) ;; *) echo "ERROR: sync diff mismatch: unexpected agents/$$n"; exit 1;; esac; \
 	done
-	@echo "Sync verified (SKILL.md, module_tree.py, VERSION, references/, agents/ in skill and ~/.claude/agents/rr-*.md)."
+	@echo "Sync verified (SKILL.md, module_tree.py, report.py, VERSION, references/, agents/ in skill and ~/.claude/agents/rr-*.md)."
 
 # Help
 .PHONY: help

@@ -24,7 +24,7 @@ $Python = if ($env:PYTHON) { $env:PYTHON } else { "python3" }
 
 $SkillFile = "src/SKILL.md"
 # Explicit on purpose: check_*.py gates and test_*.py suites are dev-only and never ship.
-$ScriptFiles = @("src/scripts/module_tree.py")
+$ScriptFiles = @("src/scripts/module_tree.py", "src/scripts/report.py")
 $DocFiles = @("README.md", "LICENSE", "CHANGELOG.md", "VERSION")
 $LintFiles = @(
     "src/scripts/check_agent_wiring.py",
@@ -33,13 +33,15 @@ $LintFiles = @(
     "src/scripts/check_readme_parity.py",
     "src/scripts/check_test_count.py",
     "src/scripts/module_tree.py",
+    "src/scripts/report.py",
     "src/scripts/test_build_channels.py",
     "src/scripts/test_check_agent_wiring.py",
     "src/scripts/test_check_changelog_parity.py",
     "src/scripts/test_check_ignore_parity.py",
     "src/scripts/test_check_readme_parity.py",
     "src/scripts/test_check_test_count.py",
-    "src/scripts/test_module_tree.py"
+    "src/scripts/test_module_tree.py",
+    "src/scripts/test_report.py"
 )
 
 function Show-Help {
@@ -293,6 +295,7 @@ function Invoke-SyncSkill {
     $pairs = @(
         @($SkillFile, (Join-Path $install "SKILL.md")),
         @("src/scripts/module_tree.py", (Join-Path $install "scripts/module_tree.py")),
+        @("src/scripts/report.py", (Join-Path $install "scripts/report.py")),
         @("VERSION", (Join-Path $install "VERSION")))
     # references/: the installed file set must equal Get-ReferenceFiles (no extra name, none
     # missing), then each file is compared. src/references/ README.md and AGENTS.md never ship.
@@ -314,7 +317,7 @@ function Invoke-SyncSkill {
         $b = Get-Content $pair[1] -Raw -Encoding utf8
         if ($a -ne $b) { Write-Host "ERROR: sync diff mismatch: $($pair[0])" -ForegroundColor Red; exit 1 }
     }
-    Write-Host "Sync verified (SKILL.md, module_tree.py, VERSION, references/, agents/ in skill and ~/.claude/agents/rr-*.md)." -ForegroundColor Green
+    Write-Host "Sync verified (SKILL.md, module_tree.py, report.py, VERSION, references/, agents/ in skill and ~/.claude/agents/rr-*.md)." -ForegroundColor Green
 }
 
 switch ($Command.ToLower()) {
