@@ -121,7 +121,7 @@ PASS line: `PASS agent wiring: <n> agents (<n-1> workers), <r> references, <c> f
 - Tests badge regex: `!\[[^\]]*\]\(https://img\.shields\.io/badge/tests-(\d+)%20passing-[^)]*\)`.
 - Changelog heading regex (multiline): `^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})\s*$`. `## [Unreleased]` never matches.
 - Ignore paragraph: the first `\n\n`-separated block whose left-stripped text starts with `**Ignored by default**`. Names are every backticked span. Must contain the exact sentence `Dotted directories are skipped except `.github``. `MIN_NAMES = 10`.
-- Agent frontmatter parse (`parse_frontmatter`): regex `\A---[ \t]*\r?\n(.*?)\r?\n---`; `key: value` lines start a field; indented or `- ` continuation lines are appended to the previous key with a space, so folded `description: >` values and YAML lists survive as one string.
+- Agent frontmatter parse (`parse_frontmatter`): regex `\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)` (the closing `---` must be followed by optional spaces or tabs, then a newline or end of text); `key: value` lines start a field; indented or `- ` continuation lines are appended to the previous key with a space, so folded `description: >` values and YAML lists survive as one string.
 - Unittest summary: `^Ran (\d+) tests? in ` and a final `^OK( \(...\))?\s*$` line (`OK (skipped=1)` counts as OK).
 
 ## Invariants and constraints
@@ -141,7 +141,7 @@ PASS line: `PASS agent wiring: <n> agents (<n-1> workers), <r> references, <c> f
 ## Dependencies
 
 - Standard library only: `argparse`, `os`, `sys`, `re`, `subprocess`, `pathlib`, `unittest`, `unittest.mock`, `tempfile`, `io`, `contextlib`.
-- `check_ignore_parity.py` imports `module_tree` from the same directory via `sys.path.insert(0, <this dir>)`. Test files do the same for their gate.
+- `check_ignore_parity.py` imports `module_tree` from the same directory via `sys.path.insert(0, <this dir>)`. Each `test_check_*.py` and `test_module_tree.py` does the same for the module it tests; `test_build_channels.py` imports no script and instead reads `Makefile` and `build.ps1` as text.
 - Repo-root files read: `README.md`, `VERSION`, `TEST_COUNT`, `CHANGELOG.md`, `Makefile`, `build.ps1`. `check_agent_wiring.py` also reads `src/SKILL.md`, `src/agents/*.md`, `src/references/*.md`.
 
 ## Failure modes

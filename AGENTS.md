@@ -48,7 +48,7 @@ Spawn prompt lines: `SKILL PATH`, `REPO ROOT`, `MODULE`, `CHILD DOCS`, `SKIPPED 
 | `src/scripts/module_tree.py` | Shipped mapper: prints qualifying modules deepest first. Stdlib only, read-only |
 | `src/scripts/check_*.py` | Dev-only gates (5) |
 | `src/scripts/test_*.py` | Dev-only unittest suites (7, 102 tests) |
-| `README.md` | User docs. Carries gated badges and the gated "Ignored by default" paragraph. Shipped |
+| `README.md` | User docs. Carries gated badges and the gated "Ignored by default" paragraph (under "How it works"). Shipped |
 | `VERSION` | Single source of truth for the version (`1.3.1`). Shipped |
 | `TEST_COUNT` | Live unittest pass count (`102`) |
 | `CHANGELOG.md` | Keep a Changelog. Top entry must equal `VERSION`. No `[Unreleased]` section. Shipped |
@@ -71,7 +71,7 @@ Ships: `SKILL.md`, `scripts/module_tree.py`, `agents/rr-*.md`, `references/*.md`
 | `make package-tar` | `package-tar` | validate, build, tarball to `dist/` |
 | `make validate` | `validate` | Frontmatter keys, placeholders, `src/scripts/`, `src/agents/`, `src/references/` dirs, cited scripts, references and agents, `rr-*.md` frontmatter, four gates. Fast, suite-free |
 | `make lint` | `lint` | `py_compile` every `src/scripts/*.py` (explicit list) |
-| `make test` | `test` | lint, unittest discovery, `check_test_count.py` |
+| `make test` | `test` | lint, unittest discovery, `check_test_count.py` (which runs the suite again) |
 | `make clean` | `clean` | Remove `build/`, `dist/`, `src/scripts/__pycache__` |
 | `make list` | `list` | build, then list package files |
 | `make sync-skill` | `sync-skill` | Prune, copy and diff into `~/.claude/skills/repo-remap` and `~/.claude/agents/` |
@@ -153,7 +153,7 @@ Each `src/scripts/check_*.py` takes an optional root argument (default: repo roo
 
 ### After adding or removing tests
 
-Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README Contributing section (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18.
+Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README "Build, test and release" subsection (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18.
 
 ### Adding a script under src/scripts
 

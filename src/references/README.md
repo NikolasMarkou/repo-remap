@@ -25,15 +25,15 @@ The skill splits its work across subagents: `rr-leaf-writer` writes docs for lea
                                                   replies PASS or
                                                   a defect list
 
-All three rule files are read fully by each of the three agents first.
+All three agents read all three rule files.
 ```
 
-Each agent is told to read all three files fully before it starts. The files say they override anything else in the agent's instructions on matters of format.
+The two writers' instructions tell each to read the three files first and fully, and to treat them as overriding anything else in those instructions on matters of format. The verifier's instructions list the three files as the second thing it reads, after the module's own `README.md` and `AGENTS.md`. They carry no "fully" or override wording for the verifier.
 
 ## Files
 
-- `readme-format.md` - template for a module `README.md`: a one or two sentence intro, then "What it is for", "How it works", "Files", "How to use it", "Things to know". Written for a person new to the code. Empty sections are dropped and length follows the module.
-- `agents-format.md` - template for a module `AGENTS.md`: title, `Path:` and `Purpose:` lines, then Scope, Architecture, Key files, Public interface, Data shapes, Invariants and constraints, Dependencies, Failure modes, Working here. Target about 200 lines, hard ceiling 300, not counting fenced diagram blocks.
+- `readme-format.md` - template for a module `README.md`: a one or two sentence intro, then "What it is for", "How it works", "Files", "How to use it", "Things to know". Written for a person new to the code. Empty sections are dropped and length follows the module. It also defines the diagram style: an ASCII box diagram in a plain `text` fence, never mermaid, lines at most 78 characters wide, with an example.
+- `agents-format.md` - template for a module `AGENTS.md`: title, `Path:` and `Purpose:` lines, then Scope, Architecture, Key files, Public interface, Data shapes, Invariants and constraints, Dependencies, Failure modes, Working here. Target about 200 lines, hard ceiling 300, not counting fenced diagram blocks. It includes an `awk` one-liner that counts the lines that do count. Diagrams in `AGENTS.md` are mermaid.
 - `style.md` - self-containment rules (each doc must work alone, no pointers to other docs, repeat needed context, define local terms) and style rules (plain language, no emojis, no em dashes, no preamble or closing summary, ASCII box diagrams in README.md and mermaid in AGENTS.md, never invent behavior).
 
 ## How to use it
@@ -45,7 +45,7 @@ make validate
 make test
 ```
 
-`make validate` confirms that every `references/<name>.md` cited in `src/SKILL.md` or in `src/agents/*.md` exists here. To check what ships, run `make build` and look in `build/repo-remap/references/`; it should hold only the three rule files.
+`make validate` confirms that every `references/<name>.md` cited in `src/SKILL.md` exists here, and the agent wiring check confirms the same for citations in `src/agents/*.md`. To check what ships, run `make build` and look in `build/repo-remap/references/`; it should hold only the three rule files.
 
 ## Things to know
 

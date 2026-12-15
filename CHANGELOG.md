@@ -4,6 +4,15 @@ All notable changes to the Repo Remap project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.2] - 2026-12-15
+
+**Docs remap.** Every repo doc was regenerated bottom-up with the skill itself.
+
+### Changed
+
+- Rebuilt `README.md` and `AGENTS.md` for the root, `src/`, `src/agents/`, `src/references/` and `src/scripts/`; each module passed `rr-verifier`.
+- Corrected stale claims in the module docs: which agents read the format references first, the `parse_frontmatter` regex, and the real `module_tree.py` sample output.
+
 ## [1.3.1] - 2026-11-05
 
 **Line budgets.** Fenced diagrams no longer count toward the `AGENTS.md` length budget.

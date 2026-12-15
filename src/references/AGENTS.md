@@ -17,7 +17,7 @@ flowchart LR
     SK[src/SKILL.md] -->|cites all three| R[references/*.md]
     LW[agents/rr-leaf-writer.md] -->|step 1: read fully| R
     PW[agents/rr-parent-writer.md] -->|step 1: read fully| R
-    V[agents/rr-verifier.md] -->|reads to check| R
+    V[agents/rr-verifier.md] -->|Read item 2: reads to check| R
     R -->|REFERENCE_FILES copied| B[build/repo-remap/references/]
     R -->|pruned, then REFERENCE_FILES copied| I[~/.claude/skills/repo-remap/references/]
     R -->|REFERENCE_FILES inlined after SKILL.md, before agents| C[build/repo-remap-combined.md]
@@ -25,14 +25,14 @@ flowchart LR
 
 `REFERENCE_FILES` (Makefile) and `Get-ReferenceFiles` (`build.ps1`) are `src/references/*.md` minus `README.md` and `AGENTS.md`.
 
-The writer agents are told the references override anything in the agent file on format. Each file's first line after the heading names which agents read it.
+Only the two writer files (`rr-leaf-writer.md`, `rr-parent-writer.md`) say to read the references first, fully, and that they override anything in the agent file on format. `rr-verifier.md` lists them as item 2 under "Read", after the module's `README.md` and `AGENTS.md`, with no "fully" and no override wording. Each reference's first line after the heading names which agents read it.
 
 ## Key files
 
 | File | Role | Notes |
 | --- | --- | --- |
-| `readme-format.md` | Module `README.md` template | Sections: intro, What it is for (3 to 6 sentences), How it works, Files (`- \`name.ext\` - one line`), How to use it, Things to know. Adapt headings, drop empty sections, length follows module |
-| `agents-format.md` | Module `AGENTS.md` template | `# <module name>`, `Path:`, `Purpose:`, then Scope, Architecture, Key files (File/Role/Notes table), Public interface, Data shapes, Invariants and constraints, Dependencies, Failure modes, Working here. Target about 200 lines, hard ceiling 300, not counting fenced diagram blocks (awk one-liner in the file); cut narrative first, keep contracts, invariants, paths |
+| `readme-format.md` | Module `README.md` template | Sections: intro, What it is for (3 to 6 sentences), How it works, Files (`- \`name.ext\` - one line`), How to use it, Things to know. Adapt headings, drop empty sections, length follows module. Also holds the "Diagram style" rules: ASCII box diagram in a `text` fence, never mermaid, lines at most 78 characters, plus an example |
+| `agents-format.md` | Module `AGENTS.md` template | `# <module name>`, `Path:`, `Purpose:`, then Scope, Architecture, Key files (File/Role/Notes table), Public interface, Data shapes, Invariants and constraints, Dependencies, Failure modes, Working here. Target about 200 lines, hard ceiling 300, not counting fenced diagram blocks (`mermaid` and `text` fences; awk one-liner in the file); cut narrative first, keep contracts, invariants, paths |
 | `style.md` | Self-containment and style rules | No cross-doc links or "see parent" pointers; source paths are fine; repeat context; define local terms; first lines state what the module is and where it sits. Plain language, no emojis, no em dashes, no preamble, closing summary or meta-commentary, README.md diagrams ASCII and AGENTS.md diagrams mermaid, never invent behavior. Overridable only by explicit user request |
 
 ## Public interface
@@ -41,7 +41,7 @@ Consumers cite these files by path as `references/<name>.md` (prefixed with `<sk
 
 - `src/SKILL.md`: agent table (inputs of `rr-leaf-writer`, `rr-parent-writer`, `rr-verifier`), the in-thread fallback, and a file list describing each reference.
 - `src/agents/rr-leaf-writer.md` and `src/agents/rr-parent-writer.md`: procedure step 1.
-- `src/agents/rr-verifier.md`: procedure step 2.
+- `src/agents/rr-verifier.md`: item 2 under "Read".
 
 ## Data shapes
 
@@ -72,7 +72,7 @@ Consumers cite these files by path as `references/<name>.md` (prefixed with `<sk
 
 ## Working here
 
-- Changing a doc format: edit the one file; all three agents pick it up. If you add or remove a section, check `src/SKILL.md` and the agent files for text that restates it.
+- Changing a doc format: edit the one file; all three agents read it. If you add or remove a section, check `src/SKILL.md` and the agent files for text that restates it.
 - Adding a reference: use a lowercase `[a-z0-9_-]` name, cite it from `src/SKILL.md` or the agent that needs it, and list it in the `SKILL.md` file list. It ships automatically via `REFERENCE_FILES` and `Get-ReferenceFiles`; no build edit is needed. Never name one `README.md` or `AGENTS.md`, since both are excluded from shipping.
 - Changing which files ship: edit `REFERENCE_FILES` in `Makefile` and `Get-ReferenceFiles` in `build.ps1` together, then update the pinned strings in `src/scripts/test_build_channels.py`.
 - Renaming: update every citation in `src/SKILL.md` and `src/agents/*.md` in the same change.

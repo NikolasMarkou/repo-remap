@@ -56,7 +56,7 @@ Each `check_*.py` gate reads a few files at the repo root, compares them, prints
 - `check_test_count.py` - runs the whole test suite and requires the pass count to equal `TEST_COUNT`.
 - `test_module_tree.py` - tests for the mapper's ignore rules, qualifying logic and command line output (18 tests).
 - `test_check_readme_parity.py` (12), `test_check_changelog_parity.py` (10), `test_check_ignore_parity.py` (11), `test_check_agent_wiring.py` (13), `test_check_test_count.py` (11) - one suite per gate.
-- `test_build_channels.py` - checks that `Makefile` and `build.ps1` name the same targets, gates, lint list, test command, agent and reference handling, and combined-file note, and that both pick only `src/agents/rr-*.md` as agents and leave `README.md` and `AGENTS.md` out of `src/references/`, and that `sync-skill` installs the `rr-*.md` agents both into the skill's own `agents/` folder and into `~/.claude/agents/` (27 tests).
+- `test_build_channels.py` - checks that `Makefile` and `build.ps1` name the same targets, gates, lint list, test command, agent and reference handling, and combined-file note. It also checks that both pick only `src/agents/rr-*.md` as agents, leave `README.md` and `AGENTS.md` out of `src/references/`, and that `sync-skill` installs the `rr-*.md` agents into both the skill's own `agents/` folder and `~/.claude/agents/` (27 tests).
 
 102 tests in total.
 
@@ -70,25 +70,24 @@ python3 src/scripts/module_tree.py . --min-files 3
 python3 src/scripts/module_tree.py . --ignore fixtures generated
 ```
 
-Sample output for this repo:
+Output when run on this repo's `src` directory (`python3 src/scripts/module_tree.py src`):
 
 ```
-repo root: /path/to/repo-remap
-qualifying modules: 5   skipped dirs: 0
+repo root: /path/to/repo-remap/src
+qualifying modules: 4   skipped dirs: 0
 
 PROCESSING ORDER (deepest first)
 
--- depth 1 --
-  src/agents                                                   files=4    leaf [README+AGENTS]
-  src/references                                               files=3    leaf [README+AGENTS]
-  src/scripts                                                  files=13   leaf [README+AGENTS]
-
 -- depth 0 --
-  src                                                          files=1    parent of 3 [README+AGENTS]
+  agents                                                       files=4    leaf [README+AGENTS]
+  references                                                   files=3    leaf [README+AGENTS]
+  scripts                                                      files=13   leaf [README+AGENTS]
 
 -- root --
-  .                                                            files=6    parent of 1 [README+AGENTS]
+  .                                                            files=1    parent of 3 [README+AGENTS]
 ```
+
+Depth is the number of `/` in the path relative to the root you passed. A `SKIPPED` block follows when some directories are too small to get their own docs.
 
 Run a gate or the tests from the repo root:
 
@@ -101,8 +100,8 @@ python3 -m unittest discover -s src/scripts -p "test_*.py" -v
 ## Things to know
 
 - Python 3.8 or newer, standard library only. Nothing to install.
-- `module_tree.py` only reads. It never writes files.
-- `README.md`, `AGENTS.md`, dotfiles and generated files (such as `.pyc`, `.lock`, `.min.js`) do not count as source files. Dotted directories are skipped, except `.github`.
+- `module_tree.py` only reads. It never writes files. It exits 1 with `not a directory: <path>` on stderr if the root is not a directory.
+- `README.md`, `AGENTS.md`, the legacy `CLAUDE.md`, dotfiles and generated files (such as `.pyc`, `.lock`, `.min.js`) do not count as source files. Dotted directories are skipped, except `.github`.
 - Every gate defaults to the repo root two levels above the script, or takes a root path as its first argument.
 - Several tests run the gates against the real repo, so the suite fails if the repo's README, `VERSION`, `CHANGELOG.md`, `TEST_COUNT` or agent files are out of step.
 - `src/agents/` and `src/references/` hold their own `README.md` and `AGENTS.md`. These are repo docs, not skill content. The build scripts treat only `src/agents/rr-*.md` as agents and skip `README.md` and `AGENTS.md` in `src/references/` when they build, package, validate or sync. `test_build_channels.py` fails if either build script stops filtering.
