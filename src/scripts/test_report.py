@@ -11,8 +11,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import report  # noqa: E402
 
-EM_DASH = "—"
-EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
+EM_DASH = chr(0x2014)
+EMOJI = re.compile("[%s-%s%s-%s]" % tuple(chr(c) for c in (0x1F300, 0x1FAFF, 0x2600, 0x27BF)))
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
