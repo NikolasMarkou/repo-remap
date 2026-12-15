@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Skill](https://img.shields.io/badge/Skill-v1.4.0-green.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-128%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
+[![Tests](https://img.shields.io/badge/tests-129%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](src/scripts/module_tree.py)
 [![Sponsored by Electi](https://img.shields.io/badge/Sponsored%20by-Electi-red.svg)](https://www.electiconsulting.com)
 
@@ -95,7 +95,7 @@ If a child is rewritten after its parent was written, every ancestor is redone. 
 repo-remap/
 ├── LICENSE          Apache License 2.0
 ├── VERSION          single source of truth for the version (1.4.0)
-├── TEST_COUNT       live unittest pass count (128), checked by make test
+├── TEST_COUNT       live unittest pass count (129), checked by make test
 ├── CHANGELOG.md     version history; top entry must match VERSION
 ├── Makefile         Unix/Linux/macOS build channel
 ├── build.ps1        Windows PowerShell 7+ build channel
@@ -165,7 +165,7 @@ Fallbacks: with no mapper the orchestrator builds the list by hand; with no `rr-
 | `make sync-skill` | `.\build.ps1 sync-skill` | Deploy to `~/.claude/skills/repo-remap` and `~/.claude/agents` |
 | `make help` | `.\build.ps1 help` | Target list |
 
-Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 128 tests in 8 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18, report 26. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
+Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 129 tests in 8 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18, report 27. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
 
 To release: bump `VERSION`, add a `## [X.Y.Z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md`, update the version badge above, then run `make validate && make test`. After adding or removing tests, write the new `Ran N tests` number to `TEST_COUNT`, update the tests badge above and the per-suite counts in this section.
 

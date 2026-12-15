@@ -61,7 +61,7 @@ End of run: the orchestrator pipes a JSON ledger to `python3 <skill-path>/script
 | `scripts/module_tree.py` | Module mapper CLI | Shipped. Stdlib only, read-only |
 | `scripts/report.py` | End-of-run report renderer | Shipped. Stdlib only. Ledger JSON on stdin, colored ANSI report on stdout, copy saved to the temp dir |
 | `scripts/check_*.py` | 5 gates | Dev-only. `check_test_count.py` runs under `test`; the other 4 under `validate` |
-| `scripts/test_*.py` | 8 unittest suites, 128 tests (`test_build_channels.py` 27, `test_report.py` 26) | Dev-only. Total must equal repo-root `TEST_COUNT` |
+| `scripts/test_*.py` | 8 unittest suites, 129 tests (`test_build_channels.py` 27, `test_report.py` 27) | Dev-only. Total must equal repo-root `TEST_COUNT` |
 
 ## Public interface
 
@@ -103,7 +103,7 @@ Never paste file contents or earlier worker output into a prompt. Workers fall b
 
 ### scripts/report.py
 
-`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Reads the ledger from the file or stdin. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 to 9; `docs`, if present, is `created` or `rewritten`. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Output lines are at most 78 columns. Functions: `parse`, `summarize`, `duration`, `render`, `want_color`, `main`.
+`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Reads the ledger from the file or stdin. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 to 9; `docs`, if present, is `created` or `rewritten`. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Output lines are at most 78 characters (78 columns for ASCII text). Functions: `parse`, `summarize`, `duration`, `render`, `want_color`, `main`.
 
 ### scripts/module_tree.py
 

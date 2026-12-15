@@ -49,10 +49,10 @@ Spawn prompt lines: `SKILL PATH`, `REPO ROOT`, `MODULE`, `CHILD DOCS`, `SKIPPED 
 | `src/scripts/module_tree.py` | Shipped mapper: prints qualifying modules deepest first. Stdlib only, read-only |
 | `src/scripts/report.py` | Shipped renderer: JSON ledger on stdin to a colored ANSI report, also saved to the temp dir. Stdlib only, never touches the repo |
 | `src/scripts/check_*.py` | Dev-only gates (5) |
-| `src/scripts/test_*.py` | Dev-only unittest suites (8, 128 tests) |
+| `src/scripts/test_*.py` | Dev-only unittest suites (8, 129 tests) |
 | `README.md` | User docs. Carries gated badges and the gated "Ignored by default" paragraph (under "How it works"). Shipped |
 | `VERSION` | Single source of truth for the version (`1.4.0`). Shipped |
-| `TEST_COUNT` | Live unittest pass count (`128`) |
+| `TEST_COUNT` | Live unittest pass count (`129`) |
 | `CHANGELOG.md` | Keep a Changelog. Top entry must equal `VERSION`. No `[Unreleased]` section. Shipped |
 | `LICENSE` | Apache 2.0. Shipped |
 | `Makefile` | Unix/Linux/macOS build channel |
@@ -98,7 +98,7 @@ python3 src/scripts/report.py ledger.json                 # or - for stdin, the 
 python3 src/scripts/report.py --color always --out /tmp/r.ansi < ledger.json   # NO_COLOR still wins
 ```
 
-Only `modules` and each module's `path` are required in the ledger. `--color auto` (default) colors a tty and honors `FORCE_COLOR` (not `0`); `NO_COLOR` turns color off in every mode, `--color always` included. Prints the report, then `Saved: <path>`; the default path is `repo-remap-report-<repo name>-<YYYYmmdd-HHMMSS>.ansi` in the system temp dir. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Report lines are at most 78 columns.
+Only `modules` and each module's `path` are required in the ledger. `--color auto` (default) colors a tty and honors `FORCE_COLOR` (not `0`); `NO_COLOR` turns color off in every mode, `--color always` included. Prints the report, then `Saved: <path>`; the default path is `repo-remap-report-<repo name>-<YYYYmmdd-HHMMSS>.ansi` in the system temp dir. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Report lines are at most 78 characters (78 columns for ASCII text).
 
 ### Gates
 
@@ -164,7 +164,7 @@ Each `src/scripts/check_*.py` takes an optional root argument (default: repo roo
 
 ### After adding or removing tests
 
-Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README "Build, test and release" subsection (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18, report 26.
+Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README "Build, test and release" subsection (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18, report 27.
 
 ### Adding a script under src/scripts
 

@@ -56,11 +56,11 @@ Each `check_*.py` gate reads a few files at the repo root, compares them, prints
 - `check_agent_wiring.py` - agent files have valid frontmatter, worker agents cannot spawn other agents, the orchestrator lists exactly the worker agents, every cited agent and reference file exists, and `rr-verifier` runs on the `sonnet` model.
 - `check_test_count.py` - runs the whole test suite and requires the pass count to equal `TEST_COUNT`.
 - `test_module_tree.py` - tests for the mapper's ignore rules, qualifying logic and command line output (18 tests).
-- `test_report.py` - tests for ledger validation, counts, color on and off, width and style limits, and the command line (26 tests).
+- `test_report.py` - tests for ledger validation, counts, color on and off, width and style limits, and the command line (27 tests).
 - `test_check_readme_parity.py` (12), `test_check_changelog_parity.py` (10), `test_check_ignore_parity.py` (11), `test_check_agent_wiring.py` (13), `test_check_test_count.py` (11) - one suite per gate.
 - `test_build_channels.py` - checks that `Makefile` and `build.ps1` name the same targets, gates, lint list, test command, agent and reference handling, and combined-file note. It also checks that both pick only `src/agents/rr-*.md` as agents, leave `README.md` and `AGENTS.md` out of `src/references/`, and that `sync-skill` installs the `rr-*.md` agents into both the skill's own `agents/` folder and `~/.claude/agents/` (27 tests).
 
-128 tests in total.
+129 tests in total.
 
 ## How to use it
 

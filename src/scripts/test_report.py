@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -39,7 +40,7 @@ SAMPLE = ledger(
 def run_main(argv, stdin=""):
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
-            mock.patch("sys.stdin", io.StringIO(stdin)):
+            mock.patch("sys.stdin", types.SimpleNamespace(buffer=io.BytesIO(stdin if isinstance(stdin, bytes) else stdin.encode("utf-8")))):
         code = report.main(argv)
     return code, out.getvalue(), err.getvalue()
 
@@ -219,6 +220,12 @@ class Hardening(unittest.TestCase):
             code, out, _ = run_main(["--color", "never"], json.dumps(ledger(mod("a"), repo="/x/demo")))
         self.assertEqual(code, 0)
         self.assertRegex(out, r"Saved: .*repo-remap-report-demo-\d{8}-\d{6}\.ansi")
+
+    def test_non_utf8_stdin_bytes_do_not_fail(self):
+        raw = b'{"modules": [{"path": "a", "purpose": "caf\xe9"}]}'
+        code, out, _ = run_main(["--color", "never", "--out", self.out], raw)
+        self.assertEqual(code, 0)
+        self.assertIn("REPO REMAP RUN REPORT", out)
 
     def test_ledger_file_with_bom(self):
         path = os.path.join(self.tmp.name, "bom.json")

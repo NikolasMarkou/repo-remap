@@ -41,7 +41,7 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | `check_agent_wiring.py` | Gate, run by `validate` | Reads `src/SKILL.md`, `src/agents/`, `src/references/`. Never in `test` target |
 | `check_test_count.py` | Gate, run by `test` only | Re-runs the full suite in a subprocess |
 | `test_module_tree.py` | 18 tests | Builds temp trees with `make_tree(root, {rel_dir: [files]})` |
-| `test_report.py` | 26 tests | Classes `Parse`, `Summary`, `Render`, `Cli`, `Hardening`; `run_main(argv, stdin)` captures stdout and stderr |
+| `test_report.py` | 27 tests | Classes `Parse`, `Summary`, `Render`, `Cli`, `Hardening`; `run_main(argv, stdin)` captures stdout and stderr |
 | `test_check_readme_parity.py` | 12 tests | Includes live-repo test |
 | `test_check_changelog_parity.py` | 10 tests | Includes live-repo test |
 | `test_check_ignore_parity.py` | 11 tests | Includes live-repo test |
@@ -49,7 +49,7 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | `test_check_test_count.py` | 11 tests | Mocks `run_suite`, never recurses |
 | `test_build_channels.py` | 27 tests | Reads `Makefile` and `build.ps1` at import time. Classes `Targets` (5), `Gates` (7), `AgentsAndReferences` (9), `RepoDocsExcluded` (5), `CombinedNote` (1) |
 
-Total 128, which must equal `TEST_COUNT` at repo root.
+Total 129, which must equal `TEST_COUNT` at repo root.
 
 ## Public interface
 

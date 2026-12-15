@@ -181,6 +181,16 @@ def want_color(mode: str) -> bool:
     return os.environ.get("FORCE_COLOR", "0") not in ("", "0") or sys.stdout.isatty()
 
 
+def read_ledger(path: str) -> str:
+    """Read bytes and decode as UTF-8 so stdin and files behave the same on any locale."""
+    if path == "-":
+        raw = sys.stdin.buffer.read()
+    else:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    return raw.decode("utf-8-sig", errors="replace")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Render a repo-remap run ledger as a colored report.")
     ap.add_argument("ledger", nargs="?", default="-", help="JSON ledger file, or - for stdin (default)")
@@ -189,8 +199,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     try:
-        text = sys.stdin.read() if args.ledger == "-" else open(args.ledger, encoding="utf-8-sig").read()
-        data = parse(text)
+        data = parse(read_ledger(args.ledger))
     except (OSError, ValueError) as exc:
         print("report.py: %s" % exc, file=sys.stderr)
         return 1

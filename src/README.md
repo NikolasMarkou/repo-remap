@@ -59,7 +59,7 @@ rr-parent-writer and rr-verifier.
 - `SKILL.md` - the protocol Claude reads: definitions, the passes, agent roles, dispatch rules (spawn prompt contract, replies, parallelism, retries, fallbacks), reporting and a checklist. Its frontmatter holds build placeholders.
 - `agents/` - four Claude Code subagent definitions: `rr-orchestrator.md` (plans and tracks the run, never reads code), `rr-leaf-writer.md` (docs for one leaf from its source), `rr-parent-writer.md` (docs for one parent from its children's docs), `rr-verifier.md` (read-only checker, runs on the `sonnet` model).
 - `references/` - three rule files every writer and the verifier read: `readme-format.md` (README template and ASCII diagram style), `agents-format.md` (AGENTS template, target about 200 lines, ceiling 300, diagrams not counted), `style.md` (self-containment and style rules).
-- `scripts/` - Python, standard library only. `module_tree.py` (the mapper) and `report.py` (the end-of-run report renderer) ship. Five `check_*.py` gates and eight `test_*.py` suites (128 tests) keep the repo consistent and never ship.
+- `scripts/` - Python, standard library only. `module_tree.py` (the mapper) and `report.py` (the end-of-run report renderer) ship. Five `check_*.py` gates and eight `test_*.py` suites (129 tests) keep the repo consistent and never ship.
 
 ## How to use it
 

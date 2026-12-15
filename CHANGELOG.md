@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `scripts/report.py` (ships): reads a JSON ledger of the run on stdin, prints a colored summary, a bar per pass, a module table and the open items, and saves a copy so `less -R <path>` shows it in color. `NO_COLOR` switches color off in every mode, `--color always` included. The default saved file name carries a timestamp. Standard library only.
-- `src/scripts/test_report.py`: 26 tests, including odd ledgers (lone surrogates, BOM, deep nesting).
+- `src/scripts/test_report.py`: 27 tests, including odd ledgers (lone surrogates, BOM, deep nesting).
 
 ### Changed
 
