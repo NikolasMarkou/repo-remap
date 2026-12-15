@@ -91,7 +91,7 @@ Never document a parent before its children. If a child is rewritten later, ever
 
 | Agent | Handles | Model | Reads | Writes |
 | --- | --- | --- | --- | --- |
-| `rr-orchestrator` | Step 0, scheduling, dispatch, retries, final report | inherit | Mapper output and short worker replies only, never source or doc bodies | Nothing, except in the fallback |
+| `rr-orchestrator` | Step 0, scheduling, dispatch, retries, final report | inherit | Mapper output and short worker replies only, never source or doc bodies | Nothing, except in the fallback (it pipes the ledger to `scripts/report.py`, which saves the report to the temp dir) |
 | `rr-leaf-writer` | Pass 1, one leaf module per spawn | inherit | The module's direct files, its old docs, `references/readme-format.md`, `references/agents-format.md`, `references/style.md` | `MODULE/README.md`, `MODULE/AGENTS.md` |
 | `rr-parent-writer` | Pass 2 and 3, one parent module per spawn | inherit | Its own direct files, its children's `README.md` and `AGENTS.md`, skipped child dirs, the same three references | The parent's `README.md` and `AGENTS.md` |
 | `rr-verifier` | Check one module after its writer | sonnet | The module's two docs, its direct files, `references/style.md`, `references/readme-format.md`, `references/agents-format.md` | Nothing (read-only) |
@@ -128,6 +128,7 @@ When the whole run is complete, report only:
 - Paths written, grouped by pass.
 - Verifier result per module: `PASS`, or `PASS after <n> retries`.
 - Open items: modules still failing after 2 retries, with their defect lines, and open questions raised by writers.
+- One colored report: the orchestrator pipes a JSON ledger (one entry per module: `path`, `kind`, `status`, `retries`, `purpose`, `docs`, `defects`, `questions`, plus `repo`, `started`, `finished`) to `python3 <skill-path>/scripts/report.py --color always`. The script prints a colored summary, a bar per pass, a module table and the open items, and saves a copy. The reply ends with `Colored report: less -R <saved path>`. If the script is missing or fails, the plain list above is the report.
 
 No narrative.
 

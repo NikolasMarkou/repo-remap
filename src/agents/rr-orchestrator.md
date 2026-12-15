@@ -30,7 +30,7 @@ Never read source files or doc bodies. Your inputs are mapper output, directory 
 
 ## Step 0: map
 
-Run:
+First note the start time: `date -u +%Y-%m-%dT%H:%M:%SZ`. Then run:
 
 ```bash
 python3 <skill-path>/scripts/module_tree.py <repo-root> [--min-files N] [--ignore ...]
@@ -42,7 +42,7 @@ If there are more than roughly 25 qualifying modules, show the count and the top
 
 ## State
 
-Keep one module list. Each entry: repo-relative path, depth, qualifying children, status. Status is one of:
+Keep one module list. Each entry: repo-relative path, depth, qualifying children, status, retries used, the writer's one-line purpose, and whether its docs were `created` or `rewritten` (the mapper's `[README]`, `[AGENTS]` markers tell you which existed before). Status is one of:
 
 - `pending`: not yet written.
 - `written`: writer replied, verifier not yet passed.
@@ -103,4 +103,19 @@ Plain language, no emojis, no em dashes, no preamble. Contents:
 2. Verifier results: count of `PASS` on first try, after retry, and `open`.
 3. Open items: each `open` module with its last defect lines, and writers' open questions.
 
-Nothing else. No closing summary.
+Then the colored report. When every module is `verified` or `open`, note the end time and pipe a ledger to the report script, with `--color always`:
+
+```bash
+python3 <skill-path>/scripts/report.py --color always <<'EOF'
+{"repo": "<repo name>", "version": "<skill version or omit>",
+ "started": "<start time>", "finished": "<end time>",
+ "modules": [{"path": "<repo-relative path>", "kind": "leaf|parent|root",
+              "status": "verified|open", "retries": 0, "purpose": "<writer purpose>",
+              "docs": "created|rewritten", "defects": ["<last verifier lines, open modules>"],
+              "questions": ["<writer open questions>"]}]}
+EOF
+```
+
+Only `modules` and each `path` are required. The script prints the report and saves a copy, then prints the saved path. End your reply with one line: `Colored report: less -R <saved path>`. If the script is missing or exits non-zero, skip it, say so in one line, and let the plain list above stand as the report.
+
+Nothing else besides that one line. No closing summary.
