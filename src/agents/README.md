@@ -48,7 +48,7 @@ A "module" is a directory with more than N direct source files (N is `MIN FILES`
 4. On `FAIL` it sends the same writer back with the defect lines. After 2 failed retries the module is marked `open`.
 5. A parent goes out once all its qualifying children have passed (or are `open`). The parent writer reads the children's docs, not their source. The repo root is last.
 6. If a child is rewritten after its parent was written, the parent and every ancestor go back to `pending` and are redone in order.
-7. The orchestrator reports files written, verifier results (first try, after retry, `open`), and open items.
+7. The orchestrator reports files written, verifier results (first try, after retry, `open`), and open items. It then pipes a JSON ledger of the run to `scripts/report.py` for a colored report and ends with the path of the saved copy (`less -R <path>`).
 
 Each module has one of four statuses in the orchestrator's list: `pending`, `written`, `verified`, `open`.
 

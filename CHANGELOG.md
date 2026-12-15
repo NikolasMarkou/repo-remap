@@ -4,6 +4,20 @@ All notable changes to the Repo Remap project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2026-12-15
+
+**Colored run report.** A remap now ends with a colored terminal report of what was performed.
+
+### Added
+
+- `scripts/report.py` (ships): reads a JSON ledger of the run on stdin, prints a colored summary, a bar per pass, a module table and the open items, and saves a copy so `less -R <path>` shows it in color. Honors `NO_COLOR` and `--color never`. Standard library only.
+- `src/scripts/test_report.py`: 17 tests.
+
+### Changed
+
+- `rr-orchestrator.md` and `SKILL.md` "Reporting back": after the plain final report the orchestrator pipes the ledger to `report.py` and ends with the saved report path. A missing or failing script is skipped.
+- `Makefile` and `build.ps1` ship, lint and sync-compare `report.py`; `test_build_channels.py` pins the shipped scripts to `module_tree.py` and `report.py`.
+
 ## [1.3.2] - 2026-12-15
 
 **Docs remap.** Every repo doc was regenerated bottom-up with the skill itself.

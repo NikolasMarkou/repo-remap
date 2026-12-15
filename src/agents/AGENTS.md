@@ -35,7 +35,7 @@ Orchestrator control flow:
 3. Pass 2 and 3: a parent is dispatched once every qualifying child is `verified` or `open`. Same-depth ready parents in parallel. Root last.
 4. After each writer reply, spawn `rr-verifier` for that module. Verifiers for a batch can run in parallel.
 5. A child rewritten after its parent was written resets every ancestor to `pending`.
-6. Final report: files written by pass, count of `PASS` first try / after retry / `open`, then open modules with last defect lines and writers' open questions.
+6. Final report: files written by pass, count of `PASS` first try / after retry / `open`, then open modules with last defect lines and writers' open questions. Then a JSON ledger goes to `python3 <skill-path>/scripts/report.py --color always` and the reply ends with `Colored report: less -R <saved path>`. A missing or failing script is skipped with one line.
 
 Loaded two ways: main thread via `claude --agent rr-orchestrator`, or in-thread when `src/SKILL.md` tells the conversation to read `<skill-path>/agents/rr-orchestrator.md` and assume the role. In the second mode it must not spawn another orchestrator.
 

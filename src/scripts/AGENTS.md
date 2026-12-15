@@ -7,7 +7,7 @@ Purpose: The module mapper that ships with the Repo Remap skill, plus the dev-on
 
 Repo Remap is a Claude Code skill that regenerates a repo's docs bottom-up as self-contained `README.md` and `AGENTS.md` files. This directory holds all of its Python code.
 
-- Shipped: `module_tree.py` only. It is the one script copied into the build, the package and the local install.
+- Shipped: `module_tree.py` (mapper) and `report.py` (end-of-run colored report renderer). They are the only scripts copied into the build, the package and the local install.
 - Dev-only: `check_*.py` (gates) and `test_*.py` (suites). They must never ship or sync.
 - Not here: the protocol text (`src/SKILL.md`), the agent definitions (`src/agents/rr-*.md`), the format references (`src/references/*.md`), the build channels (`Makefile`, `build.ps1` at repo root), `VERSION`, `TEST_COUNT`, `CHANGELOG.md`, `README.md` (repo root).
 
@@ -34,12 +34,14 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | File | Role | Notes |
 | --- | --- | --- |
 | `module_tree.py` | Module mapper CLI | Shipped. Read-only. `IGNORED_*` sets are imported by `check_ignore_parity.py` |
+| `report.py` | Run report renderer | Shipped. JSON ledger in, ANSI report out, copy saved to the temp dir |
 | `check_readme_parity.py` | Gate, run by `validate` | Whole shields.io badge regexes, never substring |
 | `check_changelog_parity.py` | Gate, run by `validate` | Missing or unparseable CHANGELOG is FAIL |
 | `check_ignore_parity.py` | Gate, run by `validate` | Adds its own dir to `sys.path` to import `module_tree` |
 | `check_agent_wiring.py` | Gate, run by `validate` | Reads `src/SKILL.md`, `src/agents/`, `src/references/`. Never in `test` target |
 | `check_test_count.py` | Gate, run by `test` only | Re-runs the full suite in a subprocess |
 | `test_module_tree.py` | 18 tests | Builds temp trees with `make_tree(root, {rel_dir: [files]})` |
+| `test_report.py` | 17 tests | Classes `Parse`, `Summary`, `Render`, `Cli`; `run_main(argv, stdin)` captures stdout and stderr |
 | `test_check_readme_parity.py` | 12 tests | Includes live-repo test |
 | `test_check_changelog_parity.py` | 10 tests | Includes live-repo test |
 | `test_check_ignore_parity.py` | 11 tests | Includes live-repo test |
@@ -47,9 +49,13 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | `test_check_test_count.py` | 11 tests | Mocks `run_suite`, never recurses |
 | `test_build_channels.py` | 27 tests | Reads `Makefile` and `build.ps1` at import time. Classes `Targets` (5), `Gates` (7), `AgentsAndReferences` (9), `RepoDocsExcluded` (5), `CombinedNote` (1) |
 
-Total 102, which must equal `TEST_COUNT` at repo root.
+Total 119, which must equal `TEST_COUNT` at repo root.
 
 ## Public interface
+
+### report.py
+
+`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Stdin is the default. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 or more. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Default save path: `repo-remap-report-<repo name>.ansi` in the system temp dir; `--color auto` colors only a tty and honors `NO_COLOR` and `FORCE_COLOR`. Functions: `parse(text) -> dict` (raises `ValueError`), `summarize(mods)`, `duration(data)`, `render(data, color) -> str`, `want_color(mode)`, `main(argv=None) -> int`. Ledger text has control characters flattened, so it cannot inject terminal codes. Report lines stay within `WIDTH = 78`.
 
 ### module_tree.py
 
@@ -126,7 +132,7 @@ PASS line: `PASS agent wiring: <n> agents (<n-1> workers), <r> references, <c> f
 
 ## Invariants and constraints
 
-- `module_tree.py`: standard library only, Python 3.8+, never writes files.
+- `module_tree.py`: standard library only, Python 3.8+, never writes files. `report.py`: same language rules; writes only its saved report. Neither may import a dev-only script.
 - Qualifying rule is strictly greater than `min_files`. `src/SKILL.md` Definitions and the repo README restate it; keep them in step.
 - `IGNORED_DIRS` and `IGNORED_SUFFIXES` must match the README "Ignored by default" paragraph: every non-dotted dir and every suffix backticked, nothing unknown backticked (`.github` is allowed). Dotted dirs may be omitted.
 - Badge checks must stay whole-badge regexes. Do not loosen to substring matches; tests assert a bare `Skill-v1.2.3-green.svg` or `tests-42%20passing` is not found.
@@ -161,7 +167,7 @@ PASS line: `PASS agent wiring: <n> agents (<n-1> workers), <r> references, <c> f
 - Adding a script file: add it to the lint list in both `Makefile` (`lint` target) and `build.ps1` (`$LintFiles`). `test_build_channels.test_lint_lists_agree` requires both lists to equal the live `src/scripts/*.py` set.
 - Adding a gate to `validate`: add it to both `Makefile` `validate` and `build.ps1` `Invoke-Validate`, never wrapped in `Test-Path` in PowerShell. `test_validate_runs_same_gates` compares the two sets.
 - Changing `IGNORED_DIRS` or `IGNORED_SUFFIXES`: update the README "Ignored by default" paragraph (gated) and the Definitions list in `src/SKILL.md` (not gated).
-- Never add a new shipped script without changing `SCRIPT_FILES` in `Makefile` and `$ScriptFiles` in `build.ps1`; `test_shipped_scripts_exclude_tests_and_gates` pins both to `module_tree.py` only.
+- Never add a new shipped script without changing `SCRIPT_FILES` in `Makefile` and `$ScriptFiles` in `build.ps1`; `test_shipped_scripts_exclude_tests_and_gates` pins both to `module_tree.py` and `report.py` only.
 - Adding, renaming or removing an agent under `src/agents/`: update the `Agent(...)` list in `rr-orchestrator.md` tools, give workers `disallowedTools: Agent`, then run `python3 src/scripts/check_agent_wiring.py`.
 - New gate: follow the existing shape (pure check function, `run`, `main(argv=None)`, `PASS`/`FAIL [tag]` output, default root `parents[2]`) and add a `test_check_<name>.py` with a live-repo test.
 - Commands, from repo root: `make lint`, `make test`, `make validate`. Commit subjects use `[script] ...`.

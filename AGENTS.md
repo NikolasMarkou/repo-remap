@@ -5,7 +5,7 @@ Purpose: Build, version, gate and test the Repo Remap Claude Code skill, which r
 
 ## Scope
 
-The skill is a protocol (`src/SKILL.md`), four agent definitions (`src/agents/rr-*.md`), three format rule files (`src/references/*.md`) and one Python mapper (`src/scripts/module_tree.py`). Leaves are documented first from their source; each parent is written from its children's finished docs; every module is checked by a verifier. Use cases: stale docs after a refactor, repos with no per-module docs, onboarding a person or an agent.
+The skill is a protocol (`src/SKILL.md`), four agent definitions (`src/agents/rr-*.md`), three format rule files (`src/references/*.md`) and two shipped Python scripts: the mapper `src/scripts/module_tree.py` and the report renderer `src/scripts/report.py`. Leaves are documented first from their source; each parent is written from its children's finished docs; every module is checked by a verifier. Use cases: stale docs after a refactor, repos with no per-module docs, onboarding a person or an agent.
 
 Here at the root: build channels, version and test-count files, changelog, license, user README.
 
@@ -19,7 +19,7 @@ flowchart TD
     MK -->|validate| G3[check_ignore_parity.py]
     MK -->|validate| G5[check_agent_wiring.py]
     MK -->|test| L[py_compile lint list] --> U[unittest discover src/scripts test_*.py] --> G4[check_test_count.py]
-    MK -->|build| B[build/repo-remap/: SKILL.md stamped, scripts/module_tree.py, agents/rr-*.md, references/*.md, docs]
+    MK -->|build| B[build/repo-remap/: SKILL.md stamped, scripts/module_tree.py + report.py, agents/rr-*.md, references/*.md, docs]
     B -->|package| Z[dist/repo-remap-vX.Y.Z.zip or .tar.gz]
     MK -->|build-combined| C[build/repo-remap-combined.md: SKILL.md + references + agents inlined]
     MK -->|sync-skill| I[~/.claude/skills/repo-remap incl. agents/, references/]
@@ -34,7 +34,8 @@ Runtime (installed skill):
 2. Step 0: `python3 <skill-path>/scripts/module_tree.py <repo-root>`; confirm scope above roughly 25 modules.
 3. Pass 1: `rr-leaf-writer` per leaf, deepest first, same depth in parallel. Pass 2 and 3: `rr-parent-writer` once every qualifying child is `verified` or `open`; root last.
 4. After each writer: `rr-verifier`. `FAIL` re-dispatches the writer with a `FIX:` block, max 2 retries, then `open`. A rewritten child resets every ancestor to `pending`.
-5. Fallbacks: no `rr-*` types, spawn `general-purpose` prefixed `Read <skill-path>/agents/rr-<name>.md and follow it.`; no subagents, run in-thread reading the three references.
+5. End of run: the orchestrator pipes a JSON ledger (per module: `path`, `kind`, `status`, `retries`, `purpose`, `docs`, `defects`, `questions`; plus `repo`, `started`, `finished`) to `python3 <skill-path>/scripts/report.py --color always`. It prints a colored report and saves a copy; the reply ends with `Colored report: less -R <path>`. A missing or failing script means the plain list is the report.
+6. Fallbacks: no `rr-*` types, spawn `general-purpose` prefixed `Read <skill-path>/agents/rr-<name>.md and follow it.`; no subagents, run in-thread reading the three references.
 
 Spawn prompt lines: `SKILL PATH`, `REPO ROOT`, `MODULE`, `CHILD DOCS`, `SKIPPED DIRS`, `MIN FILES`, optional `FIX`. Writer reply: at most 5 lines (`Wrote:`, `Purpose:`, `Open:`). Verifier reply: `PASS`, or `FAIL` plus up to 15 `<doc path>: <defect>` lines.
 
@@ -46,17 +47,18 @@ Spawn prompt lines: `SKILL PATH`, `REPO ROOT`, `MODULE`, `CHILD DOCS`, `SKIPPED 
 | `src/agents/` | `rr-orchestrator.md`, `rr-leaf-writer.md`, `rr-parent-writer.md`, `rr-verifier.md`. Shipped (only `rr-*.md`) |
 | `src/references/` | `readme-format.md`, `agents-format.md`, `style.md`. Shipped (not the folder's `README.md`/`AGENTS.md`) |
 | `src/scripts/module_tree.py` | Shipped mapper: prints qualifying modules deepest first. Stdlib only, read-only |
+| `src/scripts/report.py` | Shipped renderer: JSON ledger on stdin to a colored ANSI report, also saved to the temp dir. Stdlib only, never touches the repo |
 | `src/scripts/check_*.py` | Dev-only gates (5) |
-| `src/scripts/test_*.py` | Dev-only unittest suites (7, 102 tests) |
+| `src/scripts/test_*.py` | Dev-only unittest suites (8, 119 tests) |
 | `README.md` | User docs. Carries gated badges and the gated "Ignored by default" paragraph (under "How it works"). Shipped |
-| `VERSION` | Single source of truth for the version (`1.3.1`). Shipped |
-| `TEST_COUNT` | Live unittest pass count (`102`) |
+| `VERSION` | Single source of truth for the version (`1.4.0`). Shipped |
+| `TEST_COUNT` | Live unittest pass count (`119`) |
 | `CHANGELOG.md` | Keep a Changelog. Top entry must equal `VERSION`. No `[Unreleased]` section. Shipped |
 | `LICENSE` | Apache 2.0. Shipped |
 | `Makefile` | Unix/Linux/macOS build channel |
 | `build.ps1` | Windows PowerShell 7+ build channel |
 
-Ships: `SKILL.md`, `scripts/module_tree.py`, `agents/rr-*.md`, `references/*.md` minus `README.md` and `AGENTS.md`, plus `README.md`, `LICENSE`, `CHANGELOG.md`, `VERSION`. Every `README.md`/`AGENTS.md` under `src/` is a repo doc and never ships or syncs.
+Ships: `SKILL.md`, `scripts/module_tree.py`, `scripts/report.py`, `agents/rr-*.md`, `references/*.md` minus `README.md` and `AGENTS.md`, plus `README.md`, `LICENSE`, `CHANGELOG.md`, `VERSION`. Every `README.md`/`AGENTS.md` under `src/` is a repo doc and never ships or syncs.
 
 ## Public interface
 
@@ -89,6 +91,15 @@ python3 src/scripts/module_tree.py <repo-root> --ignore fixtures generated
 
 Exit 1 if root is not a directory, 0 otherwise. Never writes files. A dir qualifies with more than N (default 2) direct counted files or a qualifying child; root always qualifies; dirs with no counted files anywhere below are dropped.
 
+### Report renderer
+
+```bash
+python3 src/scripts/report.py ledger.json                 # or - for stdin, the default
+python3 src/scripts/report.py --color always --out /tmp/r.ansi < ledger.json
+```
+
+Only `modules` and each module's `path` are required in the ledger. `--color auto` (default) colors a tty and honors `NO_COLOR` and `FORCE_COLOR`. Prints the report, then `Saved: <path>`; the default path is `repo-remap-report-<repo name>.ansi` in the system temp dir. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Report lines are at most 78 columns.
+
 ### Gates
 
 Each `src/scripts/check_*.py` takes an optional root argument (default: repo root), prints `PASS ...` or `FAIL [<tag>] ...`, exits 0 or 1. Under `validate`: `check_readme_parity.py`, `check_changelog_parity.py`, `check_ignore_parity.py`, `check_agent_wiring.py`. Under `test` only: `check_test_count.py`.
@@ -117,7 +128,7 @@ Each `src/scripts/check_*.py` takes an optional root argument (default: repo roo
 - `IGNORED_DIRS`, `IGNORED_FILES`, `IGNORED_SUFFIXES` in `module_tree.py` are restated in the README "Ignored by default" paragraph (gated, dirs and suffixes only) and in `SKILL.md` Definitions (not gated). The `SKILL.md` list is a subset and names "lockfile-only dirs", which the code does not implement.
 - `module_tree.py`: Python 3.8+, standard library only. No pip dependencies anywhere, no linters that need installing.
 - `Makefile` and `build.ps1` are one fact in two places. Any change to a target, file set, gate invocation, lint list, test command or combined-file Note and framing goes in both; `test_build_channels.py` fails on drift.
-- `SCRIPT_FILES`/`$ScriptFiles` name only `src/scripts/module_tree.py`. `make list` must show no `check_*.py` or `test_*.py`.
+- `SCRIPT_FILES`/`$ScriptFiles` name only `src/scripts/module_tree.py` and `src/scripts/report.py`. `make list` must show no `check_*.py` or `test_*.py`. `sync-skill` diffs both.
 - `check_test_count.py` runs under `test` only, never `validate`.
 - Badge regexes stay whole-badge; never loosen to substring. A missing or unparseable `CHANGELOG.md` is FAIL, not skip.
 - Makefile loops use `|| { echo ...; exit 1; }`, never `|| ( ... exit 1 )`: `exit 1` in a subshell ends only the subshell and a `for` loop's status is its last iteration's. Probe any repair with a failing non-last entry. `test_makefile_loops_use_brace_groups` rejects `|| (` on non-comment lines.
@@ -139,7 +150,7 @@ Each `src/scripts/check_*.py` takes an optional root argument (default: repo roo
 - `test`: syntax error stops at lint; any failing test stops unittest; `FAIL [test-count-drift] TEST_COUNT is X, live run passed Y` when counts diverge.
 - Four suites (readme, changelog, ignore, agent wiring) include live-repo cases, so drift in the real repo fails the suite, not only `validate`.
 - `build-combined`: `ERROR: no files match src/references/*.md` or `src/agents/rr-*.md` when a set is empty.
-- `sync-skill`: `ERROR: sync-skill shipped dev-only scripts into the install`; `ERROR: sync diff mismatch` if `SKILL.md`, `module_tree.py`, `VERSION`, a reference or an agent copy differs; `ERROR: sync diff mismatch: unexpected agents/<name>` or `references/<name>` for an unshipped file in the skill install. `README.md`, `LICENSE`, `CHANGELOG.md` are copied but not compared.
+- `sync-skill`: `ERROR: sync-skill shipped dev-only scripts into the install`; `ERROR: sync diff mismatch` if `SKILL.md`, `module_tree.py`, `report.py`, `VERSION`, a reference or an agent copy differs; `ERROR: sync diff mismatch: unexpected agents/<name>` or `references/<name>` for an unshipped file in the skill install. `README.md`, `LICENSE`, `CHANGELOG.md` are copied but not compared.
 - Build outside a git checkout fails at `git rev-parse`.
 
 ## Working here
@@ -153,7 +164,7 @@ Each `src/scripts/check_*.py` takes an optional root argument (default: repo roo
 
 ### After adding or removing tests
 
-Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README "Build, test and release" subsection (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18.
+Run `python3 -m unittest discover -s src/scripts -p "test_*.py"`, write the `Ran N tests` number to `TEST_COUNT`, update the README tests badge and the per-suite counts in the README "Build, test and release" subsection (prose, not gated). Current: build_channels 27, agent_wiring 13, changelog 10, ignore 11, readme 12, test_count 11, module_tree 18, report 17.
 
 ### Adding a script under src/scripts
 
@@ -196,15 +207,16 @@ Fallback (no prune) if make and PowerShell are unavailable:
 ```bash
 mkdir -p ~/.claude/skills/repo-remap/scripts ~/.claude/skills/repo-remap/references ~/.claude/skills/repo-remap/agents ~/.claude/agents
 cp src/SKILL.md ~/.claude/skills/repo-remap/SKILL.md
-cp src/scripts/module_tree.py ~/.claude/skills/repo-remap/scripts/    # never check_*.py or test_*.py
+cp src/scripts/module_tree.py src/scripts/report.py ~/.claude/skills/repo-remap/scripts/    # never check_*.py or test_*.py
 cp src/references/readme-format.md src/references/agents-format.md src/references/style.md ~/.claude/skills/repo-remap/references/
 cp src/agents/rr-*.md ~/.claude/skills/repo-remap/agents/
 cp src/agents/rr-*.md ~/.claude/agents/
 cp README.md LICENSE CHANGELOG.md VERSION ~/.claude/skills/repo-remap/
 diff -q src/SKILL.md ~/.claude/skills/repo-remap/SKILL.md
 diff -q src/scripts/module_tree.py ~/.claude/skills/repo-remap/scripts/module_tree.py
+diff -q src/scripts/report.py ~/.claude/skills/repo-remap/scripts/report.py
 for f in src/agents/rr-*.md; do diff -q "$f" ~/.claude/agents/"$(basename "$f")"; done
-ls ~/.claude/skills/repo-remap/scripts/                                 # must list module_tree.py only
+ls ~/.claude/skills/repo-remap/scripts/                                 # must list module_tree.py and report.py only
 ```
 
 Any file present only in the install is an orphan the fallback cannot remove; delete it by hand.

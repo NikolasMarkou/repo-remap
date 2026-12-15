@@ -1,8 +1,8 @@
 # Repo Remap
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Skill](https://img.shields.io/badge/Skill-v1.3.2-green.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-102%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
+[![Skill](https://img.shields.io/badge/Skill-v1.4.0-green.svg)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](src/scripts/module_tree.py)
 [![Sponsored by Electi](https://img.shields.io/badge/Sponsored%20by-Electi-red.svg)](https://www.electiconsulting.com)
 
@@ -73,7 +73,8 @@ A module is a directory with more than 2 direct source files (more than N with `
                         │
                         ▼
           rr-verifier again, then the next level up,
-          ending at the repo root and the final report
+          ending at the repo root. The run closes with the final report
+          and a colored report from scripts/report.py
 ```
 
 | Step | Who | What happens |
@@ -82,6 +83,7 @@ A module is a directory with more than 2 direct source files (more than N with `
 | Pass 1 | `rr-leaf-writer` | Writes both files for each leaf from its source files. Overwrites old docs completely. |
 | Check | `rr-verifier` | After every writer: `PASS`, or `FAIL` with up to 15 defect lines. Read-only. |
 | Pass 2 and 3 | `rr-parent-writer` | Writes both files for each parent, one level at a time, from its children's docs and its own files. The root goes last. |
+| Report | `rr-orchestrator` | Pipes a run ledger to `scripts/report.py`: a colored summary, a bar per pass, a module table and the open items. A copy is saved so `less -R <path>` shows it in color. |
 
 If a child is rewritten after its parent was written, every ancestor is redone. Every worker reads the same three rule files in `src/references/` before it writes or checks anything.
 
@@ -92,8 +94,8 @@ If a child is rewritten after its parent was written, every ancestor is redone. 
 ```text
 repo-remap/
 ├── LICENSE          Apache License 2.0
-├── VERSION          single source of truth for the version (1.3.1)
-├── TEST_COUNT       live unittest pass count (102), checked by make test
+├── VERSION          single source of truth for the version (1.4.0)
+├── TEST_COUNT       live unittest pass count (119), checked by make test
 ├── CHANGELOG.md     version history; top entry must match VERSION
 ├── Makefile         Unix/Linux/macOS build channel
 ├── build.ps1        Windows PowerShell 7+ build channel
@@ -102,14 +104,15 @@ repo-remap/
     ├── agents/      4 subagent files: rr-orchestrator, rr-leaf-writer,
     │                rr-parent-writer, rr-verifier
     ├── references/  readme-format.md, agents-format.md, style.md
-    └── scripts/     module_tree.py (ships), 5 check_*.py gates,
-                     7 test_*.py suites
+    └── scripts/     module_tree.py and report.py (ship), 5 check_*.py
+                     gates, 8 test_*.py suites
 ```
 
 - `src/SKILL.md` - the protocol: definitions, the passes, agent roles, dispatch rules, reporting and a checklist. Its frontmatter holds three build placeholders (`__SKILL_VERSION__`, `__SKILL_DATE__`, `__SKILL_COMMIT__`).
 - `src/agents/` - four subagent definitions. The orchestrator plans and tracks the run. The leaf and parent writers write docs. The verifier checks them and runs on the `sonnet` model; the other three inherit the caller's model.
 - `src/references/` - the README format, the AGENTS format (target about 200 lines, ceiling 300, fenced diagrams not counted) and the self-containment and style rules.
 - `src/scripts/module_tree.py` - the read-only mapper. Standard library only.
+- `src/scripts/report.py` - renders the end-of-run colored report from a JSON ledger on stdin and saves a copy. Standard library only. Ships.
 - `src/scripts/check_*.py` - dev-only gates that keep badges, changelog, ignore list and agent wiring in agreement with the code, plus the test-count gate.
 - `src/scripts/test_*.py` - dev-only unittest suites.
 - `Makefile`, `build.ps1` - the same targets in two shells.
@@ -126,7 +129,7 @@ cd repo-remap
 make sync-skill
 ```
 
-`make sync-skill` prunes old files, copies `SKILL.md`, `scripts/module_tree.py`, `references/` and `agents/rr-*.md` into `~/.claude/skills/repo-remap/`, copies `rr-*.md` into `~/.claude/agents/` so Claude Code offers them as subagent types, and compares every copy with its source. In `~/.claude/agents/` it only touches `rr-*.md`.
+`make sync-skill` prunes old files, copies `SKILL.md`, `scripts/module_tree.py`, `scripts/report.py`, `references/` and `agents/rr-*.md` into `~/.claude/skills/repo-remap/`, copies `rr-*.md` into `~/.claude/agents/` so Claude Code offers them as subagent types, and compares every copy with its source. In `~/.claude/agents/` it only touches `rr-*.md`.
 
 Other install routes:
 
@@ -162,7 +165,7 @@ Fallbacks: with no mapper the orchestrator builds the list by hand; with no `rr-
 | `make sync-skill` | `.\build.ps1 sync-skill` | Deploy to `~/.claude/skills/repo-remap` and `~/.claude/agents` |
 | `make help` | `.\build.ps1 help` | Target list |
 
-Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 102 tests in 7 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
+Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 119 tests in 8 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18, report 17. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
 
 To release: bump `VERSION`, add a `## [X.Y.Z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md`, update the version badge above, then run `make validate && make test`. After adding or removing tests, write the new `Ran N tests` number to `TEST_COUNT`, update the tests badge above and the per-suite counts in this section.
 

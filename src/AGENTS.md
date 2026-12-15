@@ -7,7 +7,7 @@ Purpose: Source of the Repo Remap skill: protocol `SKILL.md`, subagent definitio
 
 Repo Remap is a Claude Code skill that regenerates a repository's docs bottom-up as a self-contained `README.md` (people) and `AGENTS.md` (agents) per qualifying module.
 
-- Here: `SKILL.md` (the only direct source file), `agents/` (4 `rr-*.md`), `references/` (3 rule files), `scripts/` (1 shipped script, 5 gates, 7 test suites).
+- Here: `SKILL.md` (the only direct source file), `agents/` (4 `rr-*.md`), `references/` (3 rule files), `scripts/` (2 shipped scripts, 5 gates, 8 test suites).
 - Not here: build channels (`Makefile`, `build.ps1`), `VERSION`, `TEST_COUNT`, `CHANGELOG.md`, `LICENSE`, the user `README.md`, all at repo root.
 
 Terms:
@@ -44,6 +44,8 @@ Runtime flow of a remap:
 
 Module status: `pending`, `written`, `verified`, `open`.
 
+End of run: the orchestrator pipes a JSON ledger to `python3 <skill-path>/scripts/report.py --color always`, which prints the colored report and saves a copy; the reply ends with `Colored report: less -R <path>`. If the script is missing or fails, the plain final report stands alone.
+
 ## Key files
 
 | File | Role | Notes |
@@ -57,8 +59,9 @@ Module status: `pending`, `written`, `verified`, `open`.
 | `references/agents-format.md` | `AGENTS.md` template | `Path:`, `Purpose:`, Scope through Working here. Target 200 lines, ceiling 300, fenced `mermaid` and `text` diagrams not counted |
 | `references/style.md` | Self-containment and style rules | No cross-doc pointers, no emojis, no em dashes, no preamble or closing summary, never invent behavior |
 | `scripts/module_tree.py` | Module mapper CLI | Shipped. Stdlib only, read-only |
+| `scripts/report.py` | End-of-run report renderer | Shipped. Stdlib only. Ledger JSON on stdin, colored ANSI report on stdout, copy saved to the temp dir |
 | `scripts/check_*.py` | 5 gates | Dev-only. `check_test_count.py` runs under `test`; the other 4 under `validate` |
-| `scripts/test_*.py` | 7 unittest suites, 102 tests (`test_build_channels.py` 27) | Dev-only. Total must equal repo-root `TEST_COUNT` |
+| `scripts/test_*.py` | 8 unittest suites, 119 tests (`test_build_channels.py` 27, `test_report.py` 17) | Dev-only. Total must equal repo-root `TEST_COUNT` |
 
 ## Public interface
 
@@ -98,6 +101,10 @@ Never paste file contents or earlier worker output into a prompt. Workers fall b
 - `rr-*` subagent types unavailable: spawn `general-purpose` with the same prompt prefixed by `Read <skill-path>/agents/rr-<name>.md and follow it.`
 - No subagents: run the passes in the main thread, reading the three `references/*.md` directly.
 
+### scripts/report.py
+
+`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Reads the ledger from the file or stdin. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 or more. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Output lines are at most 78 columns. Functions: `parse`, `summarize`, `duration`, `render`, `want_color`, `main`.
+
 ### scripts/module_tree.py
 
 `python3 module_tree.py <root> [--min-files N] [--ignore DIR ...]`. Prints qualifying modules grouped by depth, deepest first, root last, each with `files=<n>`, `leaf` or `parent of <k>`, and `[README]`/`[AGENTS]`/`[README+AGENTS]` markers, then a SKIPPED block when non-empty. Exit 1 with `not a directory: <abs>` on stderr if root is not a dir, 0 otherwise. Never writes files. Functions: `is_ignored_dir`, `is_counted_file`, `scan`, `qualifying`, `main`.
@@ -127,12 +134,12 @@ Each `scripts/check_*.py`: `main(argv=None) -> int`, `run(root: Path) -> int`, o
 - Every `scripts/<x>.py`, `references/<x>.md` and `agents/rr-<x>.md` cited in `SKILL.md` must exist under `src/` (`make validate`). Every agent or reference cited in any `agents/*.md`, including the `README.md` and `AGENTS.md` kept there, must exist (`check_agent_wiring.py`).
 - `SKILL.md` Definitions must match `module_tree.qualifying`: count strictly greater than N, or a qualifying descendant, root always.
 - `SKILL.md` Definitions lists only a subset of `IGNORED_DIRS` and names "lockfile-only dirs", which `module_tree.py` does not implement. No gate checks that list.
-- Shipped from this tree: `SKILL.md`, `scripts/module_tree.py` (`SCRIPT_FILES`), `agents/rr-*.md` (`AGENT_FILES`), `references/*.md` minus `README.md` and `AGENTS.md` (`REFERENCE_FILES`). `check_*.py`, `test_*.py` and every `README.md`/`AGENTS.md` under `src/` never ship or sync.
-- Install layout (`make sync-skill`, `.\build.ps1 sync-skill`): `SKILL.md`, `scripts/module_tree.py`, `references/` and `agents/rr-*.md` go under `~/.claude/skills/repo-remap/`, so `<skill-path>/agents/rr-orchestrator.md` resolves. `rr-*.md` is also copied to `~/.claude/agents/` (shared dir, only `rr-*.md` pruned), which registers the `rr-*` subagent types. Every copy is diffed against source. `make package` zip and tarball carry `agents/` inside the skill dir only.
+- Shipped from this tree: `SKILL.md`, `scripts/module_tree.py` and `scripts/report.py` (`SCRIPT_FILES`), `agents/rr-*.md` (`AGENT_FILES`), `references/*.md` minus `README.md` and `AGENTS.md` (`REFERENCE_FILES`). `check_*.py`, `test_*.py` and every `README.md`/`AGENTS.md` under `src/` never ship or sync.
+- Install layout (`make sync-skill`, `.\build.ps1 sync-skill`): `SKILL.md`, `scripts/module_tree.py`, `scripts/report.py`, `references/` and `agents/rr-*.md` go under `~/.claude/skills/repo-remap/`, so `<skill-path>/agents/rr-orchestrator.md` resolves. `rr-*.md` is also copied to `~/.claude/agents/` (shared dir, only `rr-*.md` pruned), which registers the `rr-*` subagent types. Every copy is diffed against source. `make package` zip and tarball carry `agents/` inside the skill dir only.
 - Only files matching `agents/rr-*.md` are agents; any other `.md` in `agents/` is ignored by build, validate frontmatter loop and sync. `check_agent_wiring.py` is the exception: it scans every `agents/*.md` for citations and counts every `references/*.md` stem (so its PASS line reports 5 references, not 3).
 - Every non-orchestrator agent has `Agent` in `disallowedTools`; the orchestrator's `Agent(...)` list names exactly the other `rr-*.md` files; `rr-verifier` has `model: sonnet`.
 - Writers create or edit only `MODULE/README.md` and `MODULE/AGENTS.md` (and delete a legacy `MODULE/CLAUDE.md` after migrating it). The references override agent files on format.
-- `module_tree.py`: Python 3.8+, stdlib only, never writes files.
+- `module_tree.py`: Python 3.8+, stdlib only, never writes files. `report.py` has the same language rules and writes only its own saved report.
 - Changing `IGNORED_DIRS` or `IGNORED_SUFFIXES` requires updating the repo README "Ignored by default" paragraph (gated) and `SKILL.md` Definitions (not gated).
 
 ## Dependencies
