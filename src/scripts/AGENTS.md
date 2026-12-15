@@ -41,7 +41,7 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | `check_agent_wiring.py` | Gate, run by `validate` | Reads `src/SKILL.md`, `src/agents/`, `src/references/`. Never in `test` target |
 | `check_test_count.py` | Gate, run by `test` only | Re-runs the full suite in a subprocess |
 | `test_module_tree.py` | 18 tests | Builds temp trees with `make_tree(root, {rel_dir: [files]})` |
-| `test_report.py` | 17 tests | Classes `Parse`, `Summary`, `Render`, `Cli`; `run_main(argv, stdin)` captures stdout and stderr |
+| `test_report.py` | 26 tests | Classes `Parse`, `Summary`, `Render`, `Cli`, `Hardening`; `run_main(argv, stdin)` captures stdout and stderr |
 | `test_check_readme_parity.py` | 12 tests | Includes live-repo test |
 | `test_check_changelog_parity.py` | 10 tests | Includes live-repo test |
 | `test_check_ignore_parity.py` | 11 tests | Includes live-repo test |
@@ -49,13 +49,13 @@ Output lines: `PASS <detail>` or `FAIL [<tag>] <detail>`. Exit 0 on pass, 1 on a
 | `test_check_test_count.py` | 11 tests | Mocks `run_suite`, never recurses |
 | `test_build_channels.py` | 27 tests | Reads `Makefile` and `build.ps1` at import time. Classes `Targets` (5), `Gates` (7), `AgentsAndReferences` (9), `RepoDocsExcluded` (5), `CombinedNote` (1) |
 
-Total 119, which must equal `TEST_COUNT` at repo root.
+Total 128, which must equal `TEST_COUNT` at repo root.
 
 ## Public interface
 
 ### report.py
 
-`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Stdin is the default. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 or more. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Default save path: `repo-remap-report-<repo name>.ansi` in the system temp dir; `--color auto` colors only a tty and honors `NO_COLOR` and `FORCE_COLOR`. Functions: `parse(text) -> dict` (raises `ValueError`), `summarize(mods)`, `duration(data)`, `render(data, color) -> str`, `want_color(mode)`, `main(argv=None) -> int`. Ledger text has control characters flattened, so it cannot inject terminal codes. Report lines stay within `WIDTH = 78`.
+`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Stdin is the default. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 to 9; `docs`, if present, is `created` or `rewritten`. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Default save path: `repo-remap-report-<repo name>-<YYYYmmdd-HHMMSS>.ansi` in the system temp dir; `--color auto` colors only a tty and honors `FORCE_COLOR` (not `0`); `NO_COLOR` turns color off in every mode, `--color always` included. Functions: `parse(text) -> dict` (raises `ValueError`), `summarize(mods)`, `duration(data)`, `render(data, color) -> str`, `want_color(mode)`, `main(argv=None) -> int`. Ledger text has C0 and C1 controls, bidi overrides and surrogates flattened, so it cannot inject terminal codes. Report lines stay within `WIDTH = 78`.
 
 ### module_tree.py
 

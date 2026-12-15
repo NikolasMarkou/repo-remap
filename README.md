@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Skill](https://img.shields.io/badge/Skill-v1.4.0-green.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
+[![Tests](https://img.shields.io/badge/tests-128%20passing-brightgreen.svg)](src/scripts/test_module_tree.py)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](src/scripts/module_tree.py)
 [![Sponsored by Electi](https://img.shields.io/badge/Sponsored%20by-Electi-red.svg)](https://www.electiconsulting.com)
 
@@ -95,7 +95,7 @@ If a child is rewritten after its parent was written, every ancestor is redone. 
 repo-remap/
 ├── LICENSE          Apache License 2.0
 ├── VERSION          single source of truth for the version (1.4.0)
-├── TEST_COUNT       live unittest pass count (119), checked by make test
+├── TEST_COUNT       live unittest pass count (128), checked by make test
 ├── CHANGELOG.md     version history; top entry must match VERSION
 ├── Makefile         Unix/Linux/macOS build channel
 ├── build.ps1        Windows PowerShell 7+ build channel
@@ -165,11 +165,11 @@ Fallbacks: with no mapper the orchestrator builds the list by hand; with no `rr-
 | `make sync-skill` | `.\build.ps1 sync-skill` | Deploy to `~/.claude/skills/repo-remap` and `~/.claude/agents` |
 | `make help` | `.\build.ps1 help` | Target list |
 
-Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 119 tests in 8 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18, report 17. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
+Run the tests by hand with `python3 -m unittest discover -s src/scripts -p "test_*.py" -v`. There are 128 tests in 8 suites: build_channels 27, check_agent_wiring 13, check_changelog_parity 10, check_ignore_parity 11, check_readme_parity 12, check_test_count 11, module_tree 18, report 26. These per-suite numbers are hand-maintained; `TEST_COUNT` and the tests badge are the machine-checked count.
 
 To release: bump `VERSION`, add a `## [X.Y.Z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md`, update the version badge above, then run `make validate && make test`. After adding or removing tests, write the new `Ran N tests` number to `TEST_COUNT`, update the tests badge above and the per-suite counts in this section.
 
-A package contains only `SKILL.md`, `scripts/module_tree.py`, `agents/rr-*.md`, the three `references/*.md` rule files, `README.md`, `LICENSE`, `CHANGELOG.md` and `VERSION`. Gate and test scripts, and the `README.md` and `AGENTS.md` files inside `src/`, stay in the repo.
+A package contains only `SKILL.md`, `scripts/module_tree.py`, `scripts/report.py`, `agents/rr-*.md`, the three `references/*.md` rule files, `README.md`, `LICENSE`, `CHANGELOG.md` and `VERSION`. Gate and test scripts, and the `README.md` and `AGENTS.md` files inside `src/`, stay in the repo.
 
 ## Things to know
 
@@ -179,7 +179,7 @@ A package contains only `SKILL.md`, `scripts/module_tree.py`, `agents/rr-*.md`, 
 - `build`, `build-combined`, `package*` and `list` call `git rev-parse --short HEAD`, so they need a git checkout.
 - The Makefile uses GNU `sed -i "..."`. BSD `sed` on stock macOS expects a suffix after `-i`.
 - `make test` runs the suite twice: once directly, then again inside `check_test_count.py`.
-- `sync-skill` fails with `ERROR: sync diff mismatch` if an installed `SKILL.md`, `module_tree.py`, `VERSION`, reference or agent differs from source, and on any unexpected file in the installed `references/` or `agents/`. `README.md`, `LICENSE` and `CHANGELOG.md` are copied but not compared.
+- `sync-skill` fails with `ERROR: sync diff mismatch` if an installed `SKILL.md`, `module_tree.py`, `report.py`, `VERSION`, reference or agent differs from source, and on any unexpected file in the installed `references/` or `agents/`. `README.md`, `LICENSE` and `CHANGELOG.md` are copied but not compared.
 - Only `src/agents/rr-*.md` counts as an agent, and `README.md` and `AGENTS.md` in `src/references/` are never treated as references.
 - The ignore-list paragraph above and the two badges are checked by gates. Edit them only to match `module_tree.py`, `VERSION` and `TEST_COUNT`.
 - `src/SKILL.md` lists only some ignored directories and mentions "lockfile-only dirs", which the script does not detect. The full list is in `src/scripts/module_tree.py`.

@@ -44,7 +44,7 @@ Runtime flow of a remap:
 
 Module status: `pending`, `written`, `verified`, `open`.
 
-End of run: the orchestrator pipes a JSON ledger to `python3 <skill-path>/scripts/report.py --color always`, which prints the colored report and saves a copy; the reply ends with `Colored report: less -R <path>`. If the script is missing or fails, the plain final report stands alone.
+End of run: the orchestrator pipes a JSON ledger to `python3 <skill-path>/scripts/report.py --color always` (`NO_COLOR` still switches color off), which prints the colored report and saves a copy; the reply ends with `Colored report: less -R <path>`. If the script is missing or fails, the plain final report stands alone.
 
 ## Key files
 
@@ -61,7 +61,7 @@ End of run: the orchestrator pipes a JSON ledger to `python3 <skill-path>/script
 | `scripts/module_tree.py` | Module mapper CLI | Shipped. Stdlib only, read-only |
 | `scripts/report.py` | End-of-run report renderer | Shipped. Stdlib only. Ledger JSON on stdin, colored ANSI report on stdout, copy saved to the temp dir |
 | `scripts/check_*.py` | 5 gates | Dev-only. `check_test_count.py` runs under `test`; the other 4 under `validate` |
-| `scripts/test_*.py` | 8 unittest suites, 119 tests (`test_build_channels.py` 27, `test_report.py` 17) | Dev-only. Total must equal repo-root `TEST_COUNT` |
+| `scripts/test_*.py` | 8 unittest suites, 128 tests (`test_build_channels.py` 27, `test_report.py` 26) | Dev-only. Total must equal repo-root `TEST_COUNT` |
 
 ## Public interface
 
