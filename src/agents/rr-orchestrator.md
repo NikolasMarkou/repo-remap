@@ -116,6 +116,6 @@ python3 <skill-path>/scripts/report.py --color always <<'EOF'
 EOF
 ```
 
-Only `modules` and each `path` are required. The script prints the report and saves a copy, then prints the saved path. End your reply with one line: `Colored report: less -R <saved path>`. If the script is missing or exits non-zero, skip it, say so in one line, and let the plain list above stand as the report.
+Write valid JSON: escape double quotes and backslashes inside strings, and use only the listed values for `kind`, `status` and `docs` (leave `docs` out if unknown). `retries` is how many `FIX:` re-dispatches the module's latest write needed (0 to 2); a module redone because a child was rewritten counts its latest write only. Only `modules` and each `path` are required. The script prints the report and saves a copy, then prints the saved path. `NO_COLOR` in the environment switches color off. End your reply with one line: `Colored report: less -R <saved path>`. If stderr says `could not save`, say that instead of the path line. If the script is missing or exits non-zero, skip it, say so in one line, and let the plain list above stand as the report.
 
 Nothing else besides that one line. No closing summary.
