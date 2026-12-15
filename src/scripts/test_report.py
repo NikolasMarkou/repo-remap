@@ -166,5 +166,67 @@ class Cli(unittest.TestCase):
         self.assertIn("could not save", err)
 
 
+class Hardening(unittest.TestCase):
+    """Cases found by the adversarial review."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = os.path.join(self.tmp.name, "r.ansi")
+
+    def test_lone_surrogate_does_not_crash(self):
+        text = '{"modules": [{"path": "a", "purpose": "x\\ud800y"}]}'
+        code, out, err = run_main(["--color", "never", "--out", self.out], text)
+        self.assertEqual(code, 0)
+        self.assertNotIn("Traceback", err)
+        self.assertIn("REPO REMAP RUN REPORT", out)
+
+    def test_c1_and_bidi_controls_are_flattened(self):
+        flat = report.clean("a" + chr(0x9b) + "b" + chr(0x202e) + "c")
+        self.assertEqual(flat, "a b c")
+
+    def test_deeply_nested_json_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            report.parse("[" * 200000)
+
+    def test_bom_is_accepted(self):
+        data = report.parse("\ufeff" + json.dumps(ledger(mod("a"))))
+        self.assertEqual(len(data["modules"]), 1)
+
+    def test_retries_and_docs_are_bounded(self):
+        for extra in ({"retries": 10}, {"docs": "x"}, {"docs": ["x"]}):
+            with self.assertRaises(ValueError, msg=str(extra)):
+                report.parse(json.dumps(ledger(mod("a", **extra))))
+
+    def test_version_prefix_is_not_doubled(self):
+        data = report.parse(json.dumps(ledger(mod("a"), version="v1.4.0")))
+        text = report.render(data, color=False)
+        self.assertIn("v1.4.0", text)
+        self.assertNotIn("vv1.4.0", text)
+
+    def test_no_color_beats_always_and_force_color_zero_is_off(self):
+        with mock.patch.dict(os.environ, {"NO_COLOR": "1"}):
+            self.assertFalse(report.want_color("always"))
+        with mock.patch.dict(os.environ, {"FORCE_COLOR": "0"}, clear=True), \
+                mock.patch("sys.stdout.isatty", return_value=False):
+            self.assertFalse(report.want_color("auto"))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertTrue(report.want_color("always"))
+            self.assertFalse(report.want_color("never"))
+
+    def test_default_save_path_is_unique_per_run_name(self):
+        with mock.patch("tempfile.gettempdir", return_value=self.tmp.name):
+            code, out, _ = run_main(["--color", "never"], json.dumps(ledger(mod("a"), repo="/x/demo")))
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r"Saved: .*repo-remap-report-demo-\d{8}-\d{6}\.ansi")
+
+    def test_ledger_file_with_bom(self):
+        path = os.path.join(self.tmp.name, "bom.json")
+        with open(path, "w", encoding="utf-8-sig") as fh:
+            json.dump(SAMPLE, fh)
+        code, _, _ = run_main([path, "--color", "never", "--out", self.out])
+        self.assertEqual(code, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

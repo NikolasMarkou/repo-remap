@@ -15,6 +15,8 @@ The ledger is JSON, read from the file or from stdin (the default):
 
 Only "modules" and each module's "path" are required. The report is printed and
 a copy is saved (ANSI codes included) so `less -R <path>` shows it in color.
+NO_COLOR in the environment turns color off in every mode, including
+--color always. FORCE_COLOR (other than 0) turns it on in auto mode.
 Never touches the repo. Standard library only.
 """
 
@@ -31,7 +33,7 @@ WIDTH = 78
 KINDS = ("leaf", "parent", "root")
 PASSES = (("leaf", "leaves"), ("parent", "parents"), ("root", "root"))
 CODES = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33", "cyan": "36"}
-CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 
 
 def clean(value) -> str:
@@ -48,7 +50,9 @@ def as_list(value, what: str) -> list:
 def parse(text: str) -> dict:
     """Validate a ledger. Raises ValueError with a one-line reason."""
     try:
-        data = json.loads(text)
+        data = json.loads(text.lstrip("\ufeff"))
+    except RecursionError:
+        raise ValueError("ledger is nested too deeply")
     except ValueError as exc:
         raise ValueError("ledger is not valid JSON: %s" % exc)
     if not isinstance(data, dict) or not isinstance(data.get("modules"), list):
@@ -62,8 +66,10 @@ def parse(text: str) -> dict:
             raise ValueError("module %d: status must be verified or open" % i)
         if kind not in KINDS:
             raise ValueError("module %d: kind must be leaf, parent or root" % i)
-        if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
-            raise ValueError("module %d: retries must be a non-negative integer" % i)
+        if isinstance(retries, bool) or not isinstance(retries, int) or not 0 <= retries <= 9:
+            raise ValueError("module %d: retries must be an integer from 0 to 9" % i)
+        if m.get("docs") not in (None, "created", "rewritten"):
+            raise ValueError("module %d: docs must be created or rewritten" % i)
         mods.append({
             "path": clean(m["path"]), "kind": kind, "status": status, "retries": retries,
             "purpose": clean(m.get("purpose", "")), "docs": m.get("docs"),
@@ -118,7 +124,7 @@ def render(data: dict, color: bool) -> str:
     out, rule = [], "=" * WIDTH
     out += [paint(rule, "cyan"), paint(" REPO REMAP RUN REPORT", "bold", "cyan"), paint(rule, "cyan")]
     for label, value in (("repo", data.get("repo")),
-                         ("skill", "v%s" % data["version"] if data.get("version") else ""),
+                         ("skill", "v%s" % clean(data["version"]).lstrip("vV") if data.get("version") else ""),
                          ("took", duration(data))):
         if value:
             out.append(" %s %s" % (paint("%-6s" % label, "dim"), fit(clean(value), WIDTH - 9, True)))
@@ -168,11 +174,11 @@ def render(data: dict, color: bool) -> str:
 
 
 def want_color(mode: str) -> bool:
-    if mode != "auto":
-        return mode == "always"
-    if os.environ.get("NO_COLOR"):
+    if mode == "never" or os.environ.get("NO_COLOR"):
         return False
-    return bool(os.environ.get("FORCE_COLOR")) or sys.stdout.isatty()
+    if mode == "always":
+        return True
+    return os.environ.get("FORCE_COLOR", "0") not in ("", "0") or sys.stdout.isatty()
 
 
 def main(argv=None) -> int:
@@ -183,7 +189,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     try:
-        text = sys.stdin.read() if args.ledger == "-" else open(args.ledger, encoding="utf-8").read()
+        text = sys.stdin.read() if args.ledger == "-" else open(args.ledger, encoding="utf-8-sig").read()
         data = parse(text)
     except (OSError, ValueError) as exc:
         print("report.py: %s" % exc, file=sys.stderr)
@@ -195,12 +201,12 @@ def main(argv=None) -> int:
     print(report)
 
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(clean(data.get("repo", "")).rstrip("/\\"))) or "run"
-    path = args.out or os.path.join(tempfile.gettempdir(), "repo-remap-report-%s.ansi" % name)
+    path = args.out or os.path.join(tempfile.gettempdir(), "repo-remap-report-%s-%s.ansi" % (name, datetime.now().strftime("%Y%m%d-%H%M%S")))
     try:
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", errors="replace") as fh:
             fh.write(report + "\n")
         print("\nSaved: %s   (view in color: less -R %s)" % (path, path))
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print("report.py: could not save report: %s" % exc, file=sys.stderr)
     return 0
 
