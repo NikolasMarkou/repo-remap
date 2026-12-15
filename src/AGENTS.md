@@ -103,7 +103,7 @@ Never paste file contents or earlier worker output into a prompt. Workers fall b
 
 ### scripts/report.py
 
-`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Reads the ledger from the file or stdin. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 or more. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Output lines are at most 78 columns. Functions: `parse`, `summarize`, `duration`, `render`, `want_color`, `main`.
+`python3 report.py [LEDGER.json | -] [--color auto|always|never] [--out PATH]`. Reads the ledger from the file or stdin. Only `modules` and each module's `path` are required. `kind` is `leaf`, `parent` or `root`; `status` is `verified` or `open`; `retries` is 0 to 9; `docs`, if present, is `created` or `rewritten`. Exit 1 with one `report.py: <reason>` stderr line on an unreadable or invalid ledger; an unwritable save path only warns. Output lines are at most 78 columns. Functions: `parse`, `summarize`, `duration`, `render`, `want_color`, `main`.
 
 ### scripts/module_tree.py
 
